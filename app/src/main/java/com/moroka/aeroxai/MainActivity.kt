@@ -36,7 +36,7 @@ class MainActivity : Activity() {
         }
 
         val status = TextView(this).apply {
-            text = "CORE INITIALIZED\nScreen analyzer: not started"
+            text = "CORE INITIALIZED\\nScreen analyzer: not started"
             textSize = 14f
             setTextColor(Color.rgb(110, 220, 180))
             gravity = Gravity.CENTER
@@ -57,5 +57,6 @@ class MainActivity : Activity() {
         ))
 
         setContentView(root)
+        UpdateChecker(this).check()
     }
 }
