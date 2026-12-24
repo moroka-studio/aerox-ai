@@ -24,13 +24,15 @@ class CaptureService : Service() {
         const val EXTRA_RESULT_DATA = "capture_result_data"
         private const val CHANNEL_ID = "aerox_capture"
         private const val NOTIFICATION_ID = 4103
+        val captureFps: Int get() = FrameAnalyzer.fps
+        val candidateCount: Int get() = FrameAnalyzer.candidates
     }
 
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
     private var worker: HandlerThread? = null
-    private var frames = 0L
+    private var overlay: OverlayPanel? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -64,6 +66,7 @@ class CaptureService : Service() {
         }
 
         try {
+            overlay = OverlayPanel(this).also { it.show() }
             val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             projection = manager.getMediaProjection(resultCode, data)
             projection?.registerCallback(object : MediaProjection.Callback() {
@@ -86,8 +89,11 @@ class CaptureService : Service() {
             imageReader?.setOnImageAvailableListener({ reader ->
                 val image = reader.acquireLatestImage()
                 if (image != null) {
-                    frames++
-                    image.close()
+                    try {
+                        FrameAnalyzer.analyze(image)
+                    } finally {
+                        image.close()
+                    }
                 }
             }, handler)
 
@@ -135,6 +141,8 @@ class CaptureService : Service() {
     }
 
     private fun releaseCapture() {
+        overlay?.hide()
+        overlay = null
         try { virtualDisplay?.release() } catch (_: Exception) {}
         virtualDisplay = null
         try { imageReader?.setOnImageAvailableListener(null, null) } catch (_: Exception) {}
