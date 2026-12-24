@@ -21,9 +21,11 @@ class UpdateChecker(private val activity: Activity) {
     fun check() {
         worker.execute {
             try {
-                val connection = URL(manifestUrl).openConnection() as HttpURLConnection
+                val connection = URL("$manifestUrl?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection
                 connection.connectTimeout = 10000
                 connection.readTimeout = 10000
+                connection.useCaches = false
+                connection.setRequestProperty("Cache-Control", "no-cache")
                 connection.setRequestProperty("Accept", "application/json")
                 val json = connection.inputStream.bufferedReader().use { it.readText() }
                 connection.disconnect()
@@ -43,14 +45,16 @@ class UpdateChecker(private val activity: Activity) {
                     val notes = app.optString("releaseNotes", "Исправления и улучшения.")
                     val downloadUrl = app.optString("downloadUrl")
                     activity.runOnUiThread {
-                        AlertDialog.Builder(activity)
+                        val dialog = AlertDialog.Builder(activity)
                             .setTitle("Доступно обновление")
                             .setMessage("$latestName\n\n$notes\n\nУстановщик Android попросит подтвердить установку.")
-                            .setNegativeButton("Позже", null)
-                            .setPositiveButton("Обновить") { _, _ ->
-                                if (downloadUrl.startsWith("https://")) downloadAndInstall(downloadUrl)
-                            }
-                            .show()
+                        if (downloadUrl.startsWith("https://")) {
+                            dialog.setNegativeButton("Позже", null)
+                            dialog.setPositiveButton("Обновить") { _, _ -> downloadAndInstall(downloadUrl) }
+                        } else {
+                            dialog.setPositiveButton("Понятно", null)
+                        }
+                        dialog.show()
                     }
                 }
             } catch (_: Exception) {
