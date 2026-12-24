@@ -118,6 +118,29 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(42, 34, 57), 13)
         }
         controlCard.addView(disabled)
+        val captureButton = TextView(this).apply {
+            text = "START SCREEN CAPTURE"
+            textSize = 12f
+            letterSpacing = 0.08f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            typeface = Typeface.DEFAULT_BOLD
+            setPadding(dp(14), dp(16), dp(14), dp(16))
+            background = rounded(purple, 14)
+            setOnClickListener { requestScreenCapture() }
+        }
+        controlCard.addView(captureButton, marginTop(14))
+        val stopButton = TextView(this).apply {
+            text = "STOP CAPTURE"
+            textSize = 11f
+            letterSpacing = 0.08f
+            gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(dp(12), dp(13), dp(12), dp(13))
+            background = rounded(Color.rgb(34, 32, 45), 14)
+            setOnClickListener { stopService(android.content.Intent(this@MainActivity, CaptureService::class.java)) }
+        }
+        controlCard.addView(stopButton, marginTop(8))
         content.addView(controlCard, marginTop(12))
 
         content.addView(sectionTitle("SYSTEM METRICS"), marginTop(25))
@@ -139,6 +162,27 @@ class MainActivity : Activity() {
         ))
         setContentView(page)
         UpdateChecker(this).check()
+    }
+
+    private fun requestScreenCapture() {
+        val manager = getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager
+        startActivityForResult(manager.createScreenCaptureIntent(), 4102)
+    }
+
+    @Deprecated("Use Activity Result APIs in a future UI refactor")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 4102 && resultCode == RESULT_OK && data != null) {
+            val intent = android.content.Intent(this, CaptureService::class.java).apply {
+                putExtra(CaptureService.EXTRA_RESULT_CODE, resultCode)
+                putExtra(CaptureService.EXTRA_RESULT_DATA, data)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+        }
     }
 
     private fun label(value: String, size: Float, color: Int, bold: Boolean): TextView =
