@@ -68,7 +68,7 @@ class OverlayPanel(private val context: Context) {
         }
         close.setOnClickListener { hide() }
 
-        box.setOnTouchListener(object : View.OnTouchListener {
+        header.setOnTouchListener(object : View.OnTouchListener {
             var downX = 0f
             var downY = 0f
             var startX = 0
