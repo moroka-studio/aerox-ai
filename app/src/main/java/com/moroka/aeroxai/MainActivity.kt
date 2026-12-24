@@ -5,6 +5,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.provider.Settings
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -90,7 +92,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(7), 0, dp(18))
         })
         val state = TextView(this).apply {
-            text = "●  CORE READY  /  ANALYZER NOT CONNECTED"
+            text = "●  CAPTURE READY  /  VISUAL SCAN EXPERIMENTAL"
             textSize = 9f
             letterSpacing = 0.06f
             setTextColor(Color.rgb(196, 170, 255))
@@ -105,11 +107,11 @@ class MainActivity : Activity() {
         val controlCard = card()
         controlCard.addView(label("Screen analysis", 18f, white, true))
         controlCard.addView(label(
-            "The capture and recognition modules will appear here when connected.",
+            "Floating HUD and experimental visual scan. Candidate count is heuristic, not classified game objects.",
             13f, muted, false
         ).apply { setPadding(0, dp(8), 0, dp(18)) })
         val disabled = TextView(this).apply {
-            text = "ANALYZER MODULE IN DEVELOPMENT"
+            text = "EXPERIMENTAL FRAME ANALYZER"
             textSize = 11f
             letterSpacing = 0.07f
             gravity = Gravity.CENTER
@@ -165,6 +167,13 @@ class MainActivity : Activity() {
     }
 
     private fun requestScreenCapture() {
+        if (!Settings.canDrawOverlays(this)) {
+            startActivity(android.content.Intent(
+                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:$packageName")
+            ))
+            return
+        }
         val manager = getSystemService(android.content.Context.MEDIA_PROJECTION_SERVICE) as android.media.projection.MediaProjectionManager
         startActivityForResult(manager.createScreenCaptureIntent(), 4102)
     }
